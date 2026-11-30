@@ -7,13 +7,14 @@ import urllib.request
 
 repo = os.environ['GITHUB_REPOSITORY']
 token = os.environ['GH_TOKEN']
-with urllib.request.urlopen('https://nginx.org/en/download.html', timeout=30) as r:
+agent = 'nginx-builds-ci'
+with urllib.request.urlopen(urllib.request.Request('https://nginx.org/en/download.html', headers={'User-Agent': agent}), timeout=30) as r:
     page = r.read(1024*1024).decode()
 versions = re.findall(r'nginx-([0-9]+\.[0-9]+\.[0-9]+)\.tar\.gz', page)
 version = max(versions, key=lambda value: tuple(map(int, value.split('.'))))
 tag = 'nginx-' + version + '-r1'
 base = 'https://api.github.com/repos/' + repo
-headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json'}
+headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'User-Agent': agent}
 try:
     urllib.request.urlopen(urllib.request.Request(base+'/releases/tags/'+tag, headers=headers), timeout=30).close()
     print('Candidate already exists: ' + tag)

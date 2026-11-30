@@ -1,0 +1,7 @@
+{
+  "nginx": "1.31.8",
+  "revision": 1,
+  "alpine": "3.22",
+  "geoip2_repository": "aldington-david/ngx_http_geoip2_module",
+  "geoip2_commit": "5808a7c2a0c90e690a357f0d25ebab34cad06eff"
+}

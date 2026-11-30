@@ -1,0 +1,76 @@
+name: Build portable Nginx
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Official Nginx version
+        required: true
+        default: '1.31.8'
+      revision:
+        description: Build revision for patches or dependency rebuilds
+        required: true
+        default: '1'
+permissions:
+  contents: read
+concurrency:
+  group: nginx-${{ inputs.version }}-${{ inputs.revision }}
+  cancel-in-progress: false
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build fixed-source binary; runtime checks run separately
+        env:
+          NGINX_VERSION: ${{ inputs.version }}
+          BUILD_REVISION: ${{ inputs.revision }}
+        run: sh build.sh '${{ matrix.arch }}' "$NGINX_VERSION" "$BUILD_REVISION"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nginx-${{ matrix.arch }}
+          path: out/*
+          retention-days: 14
+  candidate:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: nginx-*
+          merge-multiple: true
+          path: out
+      - name: Publish candidate; promotion to latest follows runtime validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NGINX_VERSION: ${{ inputs.version }}
+          BUILD_REVISION: ${{ inputs.revision }}
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          a=json.loads(pathlib.Path('out/manifest-amd64.json').read_text())
+          b=json.loads(pathlib.Path('out/manifest-arm64.json').read_text())
+          a['nginx']['platforms'].update(b['nginx']['platforms'])
+          pathlib.Path('out/manifest.json').write_text(json.dumps(a,indent=2)+'\n')
+          pathlib.Path('out/SHA256SUMS').write_text(''.join(p['sha256']+'  '+p['file']+'\n' for p in a['nginx']['platforms'].values()))
+          pathlib.Path('out/notes.md').write_text('Portable static Nginx with HTTP/stream GeoIP2. Candidate build; runtime validation precedes stable promotion.\n')
+          PY
+          tag="nginx-$NGINX_VERSION-r$BUILD_REVISION"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" out/nginx-linux-*.tar.gz out/manifest.json out/SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease --title "$tag" --notes-file out/notes.md

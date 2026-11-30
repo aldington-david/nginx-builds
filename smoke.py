@@ -60,6 +60,7 @@ for server in servers:
 
 config = runtime / "nginx.conf"
 config.write_text(f'''
+user nobody {grp.getgrgid(pwd.getpwnam('nobody').pw_gid).gr_name};
 worker_processes 1;
 pid "{runtime / 'nginx.pid'}";
 error_log "{runtime / 'error.log'}" notice;
@@ -89,7 +90,7 @@ command = [str(nginx), "-p", str(runtime) + "/", "-c", str(config), "-e", "stder
 process = None
 try:
     subprocess.run(command + ["-t"], check=True, timeout=3)
-    process = subprocess.Popen(command + ["-g", "daemon off; user nobody " + group + ";"])
+    process = subprocess.Popen(command + ["-g", "daemon off;"])
     for _ in range(100):
         if process.poll() is not None:
             raise RuntimeError("Nginx exited during startup")

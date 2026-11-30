@@ -11,7 +11,7 @@ assert re.fullmatch(r'[1-9][0-9]*', sys.argv[2])
 PY
 root=$PWD
 work="$root/.work-$arch"
-mkdir -p "$work" "$root/out"
+mkdir -p "$work/payload" "$root/out"
 geo_repo=$(python3 -c 'import json; print(json.load(open("sources.json"))["geoip2_repository"])')
 geo_commit=$(python3 -c 'import json; print(json.load(open("sources.json"))["geoip2_commit"])')
 alpine=$(python3 -c 'import json; print(json.load(open("sources.json"))["alpine"])')

@@ -22,6 +22,7 @@ mkdir -p "$work/patches"
 if [ -d patches ]; then cp patches/*.patch "$work/patches/"; fi
 docker run --rm --platform "linux/$arch" -e NGINX_VERSION="$version" \
   -v "$work:/work" -v "$root/static.sh:/recipe/static.sh:ro" \
+  -v "$root/licenses:/recipe/licenses:ro" \
   "alpine:$alpine" sh /recipe/static.sh
 python3 - "$work/payload/source.json" "$version" "$revision" "$geo_commit" <<'PY'
 import json, pathlib, sys

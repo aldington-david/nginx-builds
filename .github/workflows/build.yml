@@ -5,11 +5,11 @@ on:
       version:
         description: Official Nginx version
         required: true
-        default: '1.31.8'
+        default: '1.31.10'
       revision:
         description: Build revision for patches or dependency rebuilds
         required: true
-        default: '1'
+        default: '2'
 permissions:
   contents: read
 concurrency:

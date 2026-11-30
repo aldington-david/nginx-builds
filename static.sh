@@ -18,6 +18,7 @@ make -j2
 mkdir -p /work/payload/licenses
 cp objs/nginx conf/mime.types LICENSE /work/payload/
 cp /work/geoip2/LICENSE /work/payload/licenses/GeoIP2
+cp /recipe/licenses/* /work/payload/licenses/
 cp /work/source-checksum.txt /work/payload/
 apk info -vv > /work/payload/build-dependencies.txt
 apk info --license > /work/payload/licenses/package-licenses.txt

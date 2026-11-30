@@ -14,7 +14,7 @@ They carry no default service, site configuration, certificates or database.
 
 ## Build and validate
 
-`sh build.sh amd64 1.31.8 1` uses Docker and the source pin in `sources.json`.
+`sh build.sh amd64 1.31.10 2` uses Docker and the source pin in `sources.json`.
 CI compiles both architectures and publishes a **prerelease candidate**. Runtime
 checks are run separately on an isolated Linux host. Promote that candidate to a
 normal latest release after validation. Scheduled upstream discovery creates
